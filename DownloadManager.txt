@@ -1,0 +1,84 @@
+#!/bin/bash
+
+# ==============================================================================
+# Script: Download Manager
+# Description: Automatically organizes files in the current directory by type.
+# It creates subdirectories for different file categories and moves the files
+# accordingly.
+# ==============================================================================
+
+# ==============================================================================
+# 1. Define Categories and File Extensions
+#    - This associative array maps a category folder name to a list of
+#      file extensions. You can easily add, remove, or modify categories.
+# ==============================================================================
+declare -A categories=(
+    ["Images"]="jpg jpeg png gif webp svg"
+    ["Documents"]="pdf doc docx xls xlsx ppt pptx txt"
+    ["Archives"]="zip rar tar gz"
+    ["Audio"]="mp3 wav flac aac"
+    ["Videos"]="mp4 mkv mov avi wmv"
+    ["Code"]="sh py js html css"
+    ["Executables"]="exe app"
+    ["Scripts"]="sh py"
+    ["Fonts"]="ttf otf woff woff2"
+    ["Other"]="*"
+)
+
+# ==============================================================================
+# 2. Loop Through All Files in the Current Directory
+# ==============================================================================
+echo "Starting download organization..."
+
+# Use a for loop to iterate over all files and directories.
+# The `.` at the beginning of `shopt -s dotglob` is a typo and should be removed.
+shopt -s dotglob # This allows the loop to include hidden files (those starting with a dot).
+shopt -u dotglob # Unset dotglob after use to prevent unexpected behavior in other scripts.
+for item in *; do
+    # Skip directories, the script itself, and this script's directories
+    if [[ -d "$item" || "$item" == "download_manager.sh" || "$item" == "Images" || "$item" == "Documents" || "$item" == "Archives" || "$item" == "Audio" || "$item" == "Videos" || "$item" == "Code" || "$item" == "Executables" || "$item" == "Fonts" || "$item" == "Other" ]]; then
+        continue
+    fi
+
+    # Get the file extension in lowercase
+    extension="${item##*.}"
+    extension="${extension,,}" # Convert to lowercase for case-insensitive matching
+
+    # ==============================================================================
+    # 3. Identify File Type and Move to Appropriate Folder
+    # ==============================================================================
+    moved=false
+    for category in "${!categories[@]}"; do
+        # Get the list of extensions for the current category
+        extensions_list="${categories[$category]}"
+
+        # Check if the file's extension is in the category's list
+        if [[ " ${extensions_list} " =~ " ${extension} " ]]; then
+            # Create the category directory if it doesn't exist
+            if [[ ! -d "$category" ]]; then
+                echo "Creating folder: $category"
+                mkdir "$category"
+            fi
+            # Move the file
+            echo "Moving '$item' to '$category/'"
+            mv "$item" "$category/"
+            moved=true
+            break # Exit the inner loop once a match is found
+        fi
+    done
+
+    # ==============================================================================
+    # 4. Handle Files That Don't Match a Category
+    # ==============================================================================
+    if [[ "$moved" == false ]]; then
+        category="Other"
+        if [[ ! -d "$category" ]]; then
+            echo "Creating folder: $category"
+            mkdir "$category"
+        fi
+        echo "Moving '$item' to '$category/'"
+        mv "$item" "$category/"
+    fi
+done
+
+echo "Download organization complete."
